@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Consent Guard"
+version = "1.0.0"
+id = "artifacts/consent-guard"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21123
+
+[services.development]
+run = "pnpm --filter @workspace/consent-guard run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/consent-guard", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/consent-guard/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21123"
+BASE_PATH = "/"
