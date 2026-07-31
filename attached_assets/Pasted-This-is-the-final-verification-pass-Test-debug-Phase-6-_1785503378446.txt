@@ -1,0 +1,110 @@
+This is the final verification pass. Test/debug Phase 6 without adding unrelated features or redesigning the architecture.
+Read PROJECT_STATE.md, REPORT.md, CURRENT_PHASE_6.md, and Phase 6-modified files first.
+1. Typecheck and Builds
+Run the actual typecheck, normal production build where applicable, and build:extension.
+Fix actual TypeScript/build failures. Do not infer success from the Replit preview alone.
+2. Extension Artifact
+Inspect the generated extension directory/ZIP and confirm:
+manifest.json is at the correct root and Manifest V3 is valid;
+background service-worker file exists;
+content-script files exist;
+popup exists;
+dashboard/options entry exists if configured;
+referenced icons/assets/tracker resources exist;
+no broken source-only paths;
+no node_modules, .git, .local, .agents, old ZIPs, *.tsbuildinfo, .env or secrets.
+3. Manifest / Permissions
+Verify only justified permissions/host permissions for implemented features, including storage, cookies, required host/tab access and declarativeNetRequest.
+Do not broaden permissions merely to silence errors.
+4. Full Regression Flow
+Trace:
+Detection
+→ PAGE_ANALYSIS_REQUEST
+→ Groq analysis/validation
+→ deterministic clause scoring
+→ before-cookie snapshot
+→ CONSENT_ACCEPTED
+→ after-cookie snapshot/diff
+→ local tracker match
+→ tracker-aware score
+→ cache
+→ Supabase persistence
+→ popup
+→ BLOCK_TRACKERS
+→ DNR/cookie removal
+→ BLOCK_RESULT
+→ dashboard/history/detail
+Verify compatible message payloads and no duplicate loops.
+5. Dashboard Drill-Down
+Test:
+full data
+no clauses
+no trackers
+missing cookie counts
+missing/older ai_response
+Low/Medium/High risk
+long domain
+empty database/demo fallback
+The detail view must not crash on malformed/missing optional JSON.
+6. app_settings
+Verify singleton id=1 read/write for:
+auto_scan
+theme
+notifications
+Confirm failures degrade gracefully and no extra settings rows/schema changes are created.
+Do not claim a setting controls behavior if it is only stored/displayed.
+7. Export
+CSV: verify headers, rows, quote/comma/newline escaping, empty-history behavior and absence of secrets.
+PDF/print: verify the report/print flow is usable and long content does not catastrophically overflow. If implemented as print-to-PDF, document that accurately.
+8. UI States
+Check popup/dashboard:
+loading
+no data
+API/database failure
+analysis failure
+zero trackers
+blocked state
+long clauses/domains
+usable layout
+demo/sample data clearly distinguished from real data
+Fix functional polish defects only.
+9. Phase 5 Regression
+Verify cookie snapshots, tab/site isolation, MV3 storage durability, diff, local tracker matching, safe domain boundaries, deduplication, tracker scoring, explicit blocking, DNR rule persistence and cookie removal.
+10. Phase 1–4 Regression
+Verify scaffolding/types, messaging, Chrome Storage, extension entry points, detection engine, Groq validation, deterministic scoring/risk, Supabase scan_history + privacy_analysis, and that site_analysis/service_role were not introduced.
+11. Security / Repository
+Search source/final artifact for accidental API keys, service-role keys, env values, .env, or credentials in logs/reports.
+Check .gitignore, absence of node_modules, old nested project ZIPs and generated caches, and retention of lockfile/README/source.
+12. README / Handoff
+Validate README as another developer would:
+prerequisites
+install
+exact env variable names
+Supabase schema prerequisite
+normal build
+extension build
+Chrome Load Unpacked path/steps
+demo flow
+known limitations
+Never include actual secret values.
+13. Chrome E2E
+If a real Chrome extension runtime is available, verify:
+Load Unpacked succeeds.
+Popup opens.
+Real consent-banner site triggers detection/analysis.
+Consent updates cookie/tracker result.
+Block Trackers is explicit and works.
+Network blocking targets intended trackers.
+Intended tracking cookies are removed.
+Dashboard shows persisted scan/details.
+Reload/restart does not corrupt persisted DNR rule state.
+If Chrome is unavailable, mark these MANUAL TEST REQUIRED and place the exact checklist in REPORT.md. Never claim they passed.
+14. Final Verdict
+Update REPORT.md with exact commands/results, bugs found/fixed, manual-only tests and unresolved issues.
+Update PROJECT_STATE.md to Phase 6 Complete only if automatable completion gates pass and any remaining Chrome-only verification is clearly documented.
+Final response:
+PHASE 6: PASS
+or
+PHASE 6: NOT READY
+Then state typecheck, production build, extension artifact, dashboard, settings, export, regression, Chrome E2E status and remaining genuine issues.
+Do not create Phase 7.
