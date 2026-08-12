@@ -20,7 +20,7 @@ const pendingAnalysis = new Set<string>();
 
 async function saveAnalysisToSupabase(result: AnalysisResult): Promise<void> {
   try {
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/site_analysis`, {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/public.site_analysis`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

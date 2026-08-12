@@ -12,7 +12,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export async function getAnalysisHistory(): Promise<SiteAnalysisRow[]> {
   const { data, error } = await supabase
-    .from('site_analysis')
+    .from('public.site_analysis')
     .select('*')
     .order('privacy_score', { ascending: true });
 

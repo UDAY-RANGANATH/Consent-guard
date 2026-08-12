@@ -19,7 +19,7 @@ export default function Dashboard() {
       try {
         setLoading(true);
         const { data, error: dbError } = await supabase
-          .from('site_analysis')
+          .from('public.site_analysis')
           .select('*')
           .order('privacy_score', { ascending: true }); // Riskiest first
 
