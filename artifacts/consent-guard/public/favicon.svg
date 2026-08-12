@@ -1,3 +1,5 @@
-<svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="180" height="180" rx="36" fill="#FF3C00"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <rect width="180" height="180" rx="36" fill="#5D0D18"/>
+  <path d="M14 18 L166 18 L155 79 L144 126 L90 166 L36 126 L25 79 Z" fill="none" stroke="#FFF9EB" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M54 90 L79 113 L130 67" fill="none" stroke="#FFF9EB" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

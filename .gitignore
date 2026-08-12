@@ -47,3 +47,6 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Extension build output (embeds GROQ_API_KEY / SUPABASE keys — never commit)
+dist-ext

@@ -55,6 +55,15 @@ function getCookies(domain: string): Promise<chrome.cookies.Cookie[]> {
   );
 }
 
+function sendAnalysisToTab(tabId: number | undefined, result: AnalysisResult): void {
+  if (!tabId) return;
+  void chrome.tabs
+    .sendMessage(tabId, { type: 'ANALYSIS_RESULT', result })
+    .catch(() => {
+      /* content script invalidated or tab navigated away */
+    });
+}
+
 // ─── Core analysis pipeline ─────────────────────────────────────────────────────
 
 async function runAnalysis(site: string, text: string): Promise<AnalysisResult> {
@@ -97,12 +106,14 @@ async function runAnalysis(site: string, text: string): Promise<AnalysisResult> 
 async function handlePageAnalysis(
   payload: { site: string; pageType: string; text: string },
   sendResponse: (r: unknown) => void,
+  tabId?: number,
 ): Promise<void> {
   const { site, text } = payload;
 
   // Return cached result if already analysed recently
   const cached = analysisCache.get(site);
   if (cached) {
+    sendAnalysisToTab(tabId, cached);
     sendResponse({ status: 'cached', result: cached });
     return;
   }
@@ -115,6 +126,7 @@ async function handlePageAnalysis(
   pendingAnalysis.add(site);
   try {
     const result = await runAnalysis(site, text);
+    sendAnalysisToTab(tabId, result);
     sendResponse({ status: 'complete', result });
   } catch (err) {
     console.error('[ConsentGuard] Analysis error:', err);
@@ -127,11 +139,13 @@ async function handlePageAnalysis(
 async function handleCheckboxPolicy(
   payload: { site: string; policyUrl: string },
   sendResponse: (r: unknown) => void,
+  tabId?: number,
 ): Promise<void> {
   const { site, policyUrl } = payload;
 
   const cached = analysisCache.get(site);
   if (cached) {
+    sendAnalysisToTab(tabId, cached);
     sendResponse({ status: 'cached', result: cached });
     return;
   }
@@ -155,6 +169,7 @@ async function handleCheckboxPolicy(
       .trim();
 
     const result = await runAnalysis(site, text);
+    sendAnalysisToTab(tabId, result);
     sendResponse({ status: 'complete', result });
   } catch (err) {
     console.error('[ConsentGuard] Checkbox policy fetch failed:', err);
@@ -167,6 +182,7 @@ async function handleCheckboxPolicy(
 async function handleConsentAccepted(
   payload: { site: string },
   sendResponse: (r: unknown) => void,
+  tabId?: number,
 ): Promise<void> {
   const { site } = payload;
 
@@ -203,6 +219,7 @@ async function handleConsentAccepted(
 
     analysisCache.set(site, updated);
     saveAnalysisToSupabase(updated).catch(console.error);
+    sendAnalysisToTab(tabId, updated);
 
     sendResponse({ status: 'complete', result: updated });
   } catch (err) {
@@ -287,20 +304,21 @@ async function handleBlockTrackers(
 
 // ─── Message listener ────────────────────────────────────────────────────────────
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const { type, payload } = message as { type: string; payload: Record<string, unknown> };
+  const tabId = sender.tab?.id;
 
   switch (type) {
     case 'PAGE_ANALYSIS_REQUEST':
-      handlePageAnalysis(payload as { site: string; pageType: string; text: string }, sendResponse);
+      handlePageAnalysis(payload as { site: string; pageType: string; text: string }, sendResponse, tabId);
       return true;
 
     case 'CHECKBOX_POLICY_FOUND':
-      handleCheckboxPolicy(payload as { site: string; policyUrl: string }, sendResponse);
+      handleCheckboxPolicy(payload as { site: string; policyUrl: string }, sendResponse, tabId);
       return true;
 
     case 'CONSENT_ACCEPTED':
-      handleConsentAccepted(payload as { site: string }, sendResponse);
+      handleConsentAccepted(payload as { site: string }, sendResponse, tabId);
       return true;
 
     case 'GET_LATEST_ANALYSIS':
@@ -310,6 +328,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     case 'BLOCK_TRACKERS':
       handleBlockTrackers(payload as { site: string; trackerDomains: string[] }, sendResponse);
       return true;
+
+    case 'OPEN_DASHBOARD':
+      void chrome.tabs.create({ url: chrome.runtime.getURL('dashboard.html') });
+      return false;
 
     default:
       return false;
